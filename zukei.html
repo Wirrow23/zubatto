@@ -215,10 +215,10 @@ var Zukei=(function(){
  // 面：4問＋大ボス。sec は敵が主人公に届くまでの秒数、beat は1歩の間かく
  // l: 1〜5問目それぞれの候補（5問目が大ボス）。円・おうぎ形の型は2問目と4問目だけにして、続かないようにする
  // どの候補の組み合わせでも、同じ分類（T.xx.cls）が1つの面に2回出ないようにえらぶ
- var STAGE=[{n:'切って見抜け',l:[['zig','squares'],['leaf'],['bend','dart','isoc'],['move1','road','lap','pin5'],['inpt','thirty','corner']],sec:45,beat:.95},
-  {n:'比と角を見抜け',l:[['ratio','boom'],['moon','sqcirc','curve'],['thirty','poly','bisec','sqtri'],['belt','move2','spin'],['fold','foldang','twosq','perp']],sec:36,beat:.78},
-  {n:'平行を見つけろ',l:[['squares','zig','corner'],['turn','roll'],['para','trap','radii'],['diff4','shift'],['step2','hexa','lapmv','cut3']],sec:29,beat:.64},
-  {n:'線を2本引け',l:[['inpt','trap','hex','dodeca','incir','sqtri','bisec'],['sqcirc','third','curve'],['seven'],['tether','diff2','shift','lap'],['halfang','rolltri','walk','crease','graph']],sec:24,beat:.52},
+ var STAGE=[{n:'切って見抜け',l:[['zig','squares','stair'],['leaf'],['bend','dart','isoc','ruler'],['move1','road','lap','pin5'],['inpt','thirty','corner']],sec:45,beat:.95},
+  {n:'比と角を見抜け',l:[['ratio','boom'],['moon','sqcirc','curve'],['thirty','poly','bisec','sqtri','star','clock'],['belt','move2','spin'],['fold','foldang','twosq','perp']],sec:36,beat:.78},
+  {n:'平行を見つけろ',l:[['squares','zig','corner','halve'],['turn','roll'],['para','trap','radii','band','diag'],['diff4','shift'],['step2','hexa','lapmv','cut3','meet','cross']],sec:29,beat:.64},
+  {n:'線を2本引け',l:[['inpt','trap','hex','dodeca','incir','sqtri','bisec','clock','star'],['sqcirc','third','curve'],['seven'],['tether','diff2','shift','lap'],['halfang','rolltri','walk','crease','graph','inroll']],sec:24,beat:.52},
   {n:'すべての技で',l:null,sec:20,beat:.42}];
  function key(v){return num(v)}
  function make(t,r,boss){var q=T[t].gen(r,boss);q.t=t;q.mode=boss||T[t].chain?'num':'form';q.flip=r()<.5&&t!=='third'&&!T[t].nofl;return finish(q,r)}
@@ -1196,6 +1196,230 @@ if(typeof module!=='undefined')module.exports=Zukei;
  Z.CIRC=Object.keys(T).filter(function(k){return T[k].circ&&!T[k].chain});Z.PLAIN=Object.keys(T).filter(function(k){return !T[k].circ&&!T[k].chain});
 })(Zukei);
 
+/* ===== 追加の型その6。平面図形の残り。図・文・数字は自作 ===== */
+(function(Z){
+ var T=Z.T,arc=Z.arc,num=Z.num,RAD=Math.PI/180;
+ function pick(a,r){return a[Math.floor(r()*a.length)]}
+ function eq(l,e){return (l?l+'　':'')+e+'＝'+num(Z.calc(e))}
+ function add(k,d){d.words=function(){return {}};d.wrong=function(q){return d.bad(q).map(function(b){return [Z.calc(b[0]),b[1]]})};T[k]=d}
+ function chain(k,d){d.chain=true;d.words=function(){return {}};d.unit='';d.area=function(q){var l=this.qs(q);return Z.calc(l[l.length-1].f)};
+  d.steps=function(q){return [].concat.apply([],this.qs(q).map(function(p,i){return p.steps.map(function(s,j){return (j?'':'①②③'.charAt(i)+' ')+s})}))};T[k]=d}
+ function mid(a,b,u){u=u===undefined?.5:u;return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
+ function cen(l){var x=0,y=0;l.forEach(function(p){x+=p[0]/l.length;y+=p[1]/l.length});return [x,y]}
+ function box(l){var x=l.map(function(c){return c[0]}),y=l.map(function(c){return c[1]});return [Math.min.apply(0,x),Math.min.apply(0,y),Math.max.apply(0,x),Math.max.apply(0,y)]}
+ function fan(o,a,b,r){var u=Math.atan2(a[1]-o[1],a[0]-o[0])/RAD,v=Math.atan2(b[1]-o[1],b[0]-o[0])/RAD;while(v-u>180)v-=360;while(u-v>180)v+=360;return [o].concat(arc(o[0],o[1],r,u,v))}
+
+ /* 1 星形の角の和。AからC・E・B・Dの順に進む。向きを角の大きさで決め、もどってくるように長さをそろえる */
+ function stP(q){var g=[q.a,q.c,q.e,q.b,q.d],t=-90-q.a/2,u=[],i;for(i=0;i<5;i++){if(i)t+=180-g[i];u.push([Math.cos(t*RAD),Math.sin(t*RAD)])}
+  var sx=0,sy=0,xx=0,xy=0,yy=0;u.forEach(function(v){sx+=v[0];sy+=v[1];xx+=v[0]*v[0];xy+=v[0]*v[1];yy+=v[1]*v[1]});var D=xx*yy-xy*xy,m=(sx*yy-sy*xy)/D,n=(sy*xx-sx*xy)/D,p=[0,0],o=[p];for(i=0;i<4;i++){var l=1-m*u[i][0]-n*u[i][1];p=[p[0]+l*u[i][0],p[1]+l*u[i][1]];o.push(p)}
+  return {A:o[0],C:o[1],E:o[2],B:o[3],D:o[4]}}
+ add('star',{name:'星形の角',best:'cut',unit:'°',pts:stP,
+  gen:function(r){var p=pick([[40,32,38,35],[34,42,33,36],[45,30,36,37],[38,36,30,44],[30,38,43,34],[36,28,44,40],[42,37,35,32],[33,40,37,41]],r);return {a:p[0],b:p[1],c:p[2],d:p[3],e:180-p[0]-p[1]-p[2]-p[3]}},
+  text:function(){return '星の形の、4つの先の角の大きさが分かっている。色のついた角は何度？'},
+  area:function(q){return q.e},
+  bb:function(q){var p=stP(q);return box([p.A,p.B,p.C,p.D,p.E])},
+  shade:function(q){var p=stP(q);return [fan(p.E,p.B,p.C,.15)]},
+  dots:function(q){var p=stP(q);return [p.A,p.B,p.C,p.D,p.E]},cuts:[[2,3],[0,1],[1,2],[3,4],[0,4]],
+  dims:function(){return []},
+  hints:['ちょうちょの形では、左右の角2つずつの和が同じ。これを使って、角を集めよう。','「切る」をえらんで、星の下の2つの先を、線で結ぼう。'],
+  weak:function(){return '5つの角が、1つの三角形に集まる。合わせて180°。'},
+  look:function(){return '5つの角が、1つの三角形に集まる。合わせると180°だ。'},
+  form:function(q){return '180−（'+q.a+'＋'+q.b+'＋'+q.c+'＋'+q.d+'）'},
+  bad:function(q){var s=q.a+'＋'+q.b+'＋'+q.c+'＋'+q.d;return [[s,'それは分かっている4つの角の和。180°から引こう。'],['360−（'+s+'）','5つの角を合わせると、360°ではなく180°。'],['180−（'+q.a+'＋'+q.b+'＋'+q.c+'）','4つの角を全部引こう。'],['（'+s+'）÷4','平均とはかぎらない。5つの和は180°。']]},
+  steps:function(q){var s=q.a+q.b+q.c+q.d;return [eq('4つの角の和',q.a+'＋'+q.b+'＋'+q.c+'＋'+q.d),eq('','180−'+s)]}});
+
+ /* 2 三角定規。L(0,0)の角a、R(1,0)の角b。斜辺がXで交わる。k=0：Xの下の角 k=1：Xの横の角 */
+ function ruP(q){var u=Math.tan(q.a*RAD),v=Math.tan(q.b*RAD),x=v/(u+v),p=x+(1-x)*.6,m=1-x+x*.6;return {L:[0,0],R:[1,0],X:[x,x*u],F:[p,0],G:[p,p*u],H:[1-m,0],K:[1-m,m*v]}}
+ add('ruler',{name:'三角定規を重ねた角',best:'add',unit:'°',pts:ruP,
+  gen:function(r){var p=pick([[45,30],[45,60]],r);return {a:p[0],b:p[1],k:pick([0,1],r)}},
+  text:function(){return '三角定規を2枚、直線の上で重ねて置いた。色のついた角は何度？'},
+  area:function(q){return q.k?q.a+q.b:180-q.a-q.b},
+  bb:function(q){var p=ruP(q);return box([p.L,p.R,p.G,p.K])},
+  shade:function(q){var p=ruP(q);return [q.k?fan(p.X,p.R,p.G,.13):fan(p.X,p.L,p.R,.12)]},
+  zone:function(q){var p=ruP(q);return [p.L,p.R,p.X]},addNo:'そこじゃない。角が2つ分かっている三角形は、どこ？',
+  tapAt:function(q){var p=ruP(q);return cen([p.L,p.R,p.X])},
+  dots:function(q){var p=ruP(q);return [p.L,p.R,p.X,p.F,p.G,p.H,p.K]},dims:function(){return []},
+  hints:['三角定規の角は、45°・45°・90°と、30°・60°・90°。どの角がどこにある？','「たす」をえらんで、2枚が重なってできた、下の三角形をタップしよう。'],
+  weak:function(q){return '重なった三角形の2つの角は、'+q.a+'°と'+q.b+'°。'},
+  look:function(q){return '重なった三角形の角が2つ分かった。'+q.a+'°と'+q.b+'°だ。'},
+  form:function(q){return q.k?q.a+'＋'+q.b:'180−'+q.a+'−'+q.b},
+  bad:function(q){var a=q.a,b=q.b;return q.k?[['180−'+a+'−'+b,'それは三角形の中の角。外がわの角は、はなれた2つの角の和。'],['180−'+a,b+'°の角も使おう。'],['90＋'+b,'直角は、この三角形の中にはない。'],[a+'×2',a+'°が2つではない。もう1枚の角は'+b+'°。']]:
+   [[a+'＋'+b,'それは三角形の外がわの角。180°から引こう。'],['180−'+a,b+'°の角も引こう。'],['180−90−'+a,'直角は、この三角形の中にはない。'],['180−'+b,a+'°の角も引こう。']]},
+  steps:function(q){return q.k?['外がわの角は、はなれた2つの角の和',eq('',q.a+'＋'+q.b)]:['三角形の3つの角の和は180°',eq('','180−'+q.a+'−'+q.b)]}});
+
+ /* 3 面積を等しく分ける。台形 A(k,h) B(0,0) C(b,0) D(k+a,h)。PはBC上 */
+ function haP(q){return {A:[q.k,q.h],B:[0,0],C:[q.b,0],D:[q.k+q.a,q.h]}}
+ add('halve',{name:'台形を半分に分ける線',best:'slide',unit:'cm',pts:haP,v0:.2,
+  gen:function(r){var p=pick([[4,10],[6,10],[5,9],[8,14],[6,16],[3,11],[10,16],[7,13],[6,14]],r);return {a:p[0],b:p[1],h:p[1]*.62,k:p[1]*pick([.08,.2,.3],r)}},
+  text:function(q){return '台形ABCDを、直線APで、面積の等しい2つに分ける。BPは何cm？'},
+  area:function(q){return (q.a+q.b)/2},
+  bb:function(q){return [0,0,Math.max(q.b,q.k+q.a),q.h]},
+  shade:function(q){var p=haP(q);return [[p.A,p.B,[(q.a+q.b)/2,0]]]},
+  dots:function(q){var p=haP(q);return [p.A,p.B,p.C,p.D]},
+  names:function(q){var p=haP(q);return [[p.A[0],q.h,-.6,.8,'A'],[0,0,-.9,-.4,'B'],[q.b,0,.9,-.4,'C'],[p.D[0],q.h,.6,.8,'D']]},
+  tags:function(q){return [[q.k+q.a/2,q.h,0,.75,q.a+'cm']]},
+  dims:function(q){return [[0,0,q.b,0,0,-1,q.b+'cm']]},
+  hand:function(q,st){return [{i:0,x:q.b*st.v,y:0}]},handTo:function(q){return [(q.a+q.b)/2,0]},
+  onSlide:function(q,st,x,y,end){var t=(q.a+q.b)/2/q.b;st.v=Math.max(.05,Math.min(1,x/q.b));if(Math.abs(st.v-t)<.018||(end&&Math.abs(st.v-t)<.05)){st.v=t;return true}},
+  doSlide:function(){return '点Pを動かして、2つの面積が等しくなる所をさがそう。'},
+  hints:['三角形ABPも、残りの四角形も、高さは台形と同じ。','「すべらせる」をえらんで、点Pを動かそう。左と右の面積が同じになる所は？'],
+  weak:function(){return '高さが同じだから、BPは上の辺と下の辺の和の半分。'},
+  look:function(){return '高さは同じ。上の辺と下の辺の和を、半分ずつに分ければいい。'},
+  form:function(q){return '（'+q.a+'＋'+q.b+'）÷2'},
+  bad:function(q){var a=q.a,b=q.b;return [[b+'÷2','下の辺の半分では、右の四角形のほうが広くなる。'],[b+'−'+a,'上の辺と下の辺の差ではない。和の半分だ。'],['（'+b+'−'+a+'）÷2','引き算ではなく、上の辺と下の辺をたそう。'],[b+'×2÷3','三等分ではない。上の辺の長さも使おう。']].filter(function(x){var v=Z.calc(x[0]);return Math.abs(v*1e3-Math.round(v*1e3))<1e-6||x[0].indexOf('÷3')>0})},
+  steps:function(q){return ['三角形の底辺×高さ÷2が、台形の半分','底辺は、上の辺と下の辺の和の半分',eq('BP','（'+q.a+'＋'+q.b+'）÷2')]}});
+
+ /* 4 平行線で区切った三角形。上からi番目の段 */
+ function bdP(q){var w=10,A=[w*q.x,8.4],B=[0,0],C=[w,0],l=[],m=[],o=[];for(var j=1;j<q.n;j++){l.push(mid(A,B,j/q.n));m.push(mid(A,C,j/q.n));o.push(mid(B,C,j/q.n))}return {A:A,B:B,C:C,l:l,m:m,o:o}}
+ add('band',{name:'平行線で区切った三角形',best:'cut',pts:bdP,scale:function(q){return q.S/42},
+  gen:function(r){var p=pick([[3,2,54],[3,3,54],[3,3,72],[3,2,90],[3,3,45],[3,2,36],[4,2,48],[4,3,80],[4,4,96],[4,3,64],[4,2,96],[4,4,48]],r);return {n:p[0],i:p[1],S:p[2],x:pick([.36,.44],r)}},
+  text:function(q){return '三角形ABCの辺ABとACを'+q.n+'等分して、点を結んだ。三角形ABCは'+q.S+'cm²。色のついた部分は何cm²？'},
+  area:function(q){return q.S*(2*q.i-1)/q.n/q.n},
+  bb:function(){return [0,0,10,8.4]},
+  shade:function(q){var p=bdP(q),L=[p.A].concat(p.l,[p.B]),M=[p.A].concat(p.m,[p.C]),i=q.i;return [[L[i-1],L[i],M[i],M[i-1]]]},
+  dots:function(q){var p=bdP(q);return [p.A,p.B,p.C].concat(p.l,p.m,p.o)},
+  // l[j]からACに平行な線はo[n-2-j]へ、m[j]からABに平行な線はo[j]へ
+  cutsOf:function(q){var o=[],k=q.n-1,j;for(j=0;j<k;j++)o.push([3+j,3+2*k+(k-1-j)],[3+k+j,3+2*k+j]);return o},
+  names:function(q){var p=bdP(q);return [[p.A[0],p.A[1],0,.95,'A'],[0,0,-.9,-.4,'B'],[10,0,.9,-.4,'C']]},
+  dims:function(){return []},no:{slide:'平行な線はある。でも今は、同じ大きさの小さい三角形に分けてみよう。'},
+  hints:['いちばん上の小さい三角形と同じ形で、全体をしきつめられないかな？','「切る」をえらんで、辺の上の点から、ほかの辺に平行な線を引こう。'],
+  weak:function(q){return '同じ三角形が、上から1、3、5…個。全部で'+q.n*q.n+'個。'},
+  look:function(q){return '同じ三角形が全部で'+q.n*q.n+'個。色のついた段には何個ある？'},
+  form:function(q){return q.S+'÷'+q.n*q.n+'×'+(2*q.i-1)},
+  bad:function(q){var S=q.S,N=q.n*q.n,i=q.i,c=2*i-1,t=q.n*(q.n+1)/2;return [[S+'÷'+N+'×'+i*i,'それは、上からその段までを全部合わせた面積。'],[S+'÷'+N,'それは小さい三角形1つ分。色のついた段の個数をかけよう。'],[S+'÷'+N+'×'+i,'段の番号ではなく、段の中の個数をかけよう。'],[S+'÷'+t+'×'+i,'個数は1、2、3ではなく、1、3、5とふえる。'],[S+'÷'+q.n,'高さは等分でも、面積は等分にならない。']].filter(function(x){return Math.abs(Z.calc(x[0])-S*c/N)>1e-9})},
+  steps:function(q){return [eq('小さい三角形1つ',q.S+'÷'+q.n*q.n),eq('',q.S+'÷'+q.n*q.n+'×'+(2*q.i-1))]}});
+
+ /* 5 正多角形の対角線の角。頂点0がA。角ACD */
+ var DN={5:'正五角形',6:'正六角形',9:'正九角形',10:'正十角形',12:'正十二角形'};
+ function dgP(q){var o=[],i;for(i=0;i<q.n;i++){var t=(90+180/q.n*(q.n%2?0:1)+360/q.n*(i-1+ (q.n%2?1:0)))*RAD;o.push([Math.cos(t),Math.sin(t)])}return o}
+ add('diag',{name:'正多角形の対角線の角',best:'cut',unit:'°',pts:dgP,nm:DN,
+  gen:function(r){return {n:pick([5,6,9,10,12],r)}},
+  text:function(q){return DN[q.n]+'の頂点AとCを結ぶ。色のついた角ACDは何度？'},
+  area:function(q){var g=180-360/q.n;return g-(180-g)/2},
+  bb:function(q){return box(dgP(q))},
+  shade:function(q){var p=dgP(q);return [fan(p[2],p[0],p[3],q.n===5?.32:.24)]},
+  dots:function(q){return dgP(q)},cuts:[[0,2]],
+  names:function(q){return dgP(q).slice(0,4).map(function(p,i){return [p[0],p[1],p[0]*.95,p[1]*.95,'ABCD'.charAt(i)]})},
+  dims:function(){return []},
+  hints:['正多角形の辺は、全部同じ長さ。ABとBCで、二等辺三角形ができないかな？','「切る」をえらんで、AとCを線で結ぼう。'],
+  weak:function(q){return '三角形ABCは二等辺三角形。角Bは'+(180-360/q.n)+'°。'},
+  look:function(q){return '三角形ABCは二等辺三角形。1つの内がわの角は'+(180-360/q.n)+'°だ。'},
+  form:function(q){var g=180-360/q.n;return g+'−（180−'+g+'）÷2'},
+  bad:function(q){var g=180-360/q.n;return [['（180−'+g+'）÷2','それは角BCA。角BCDから引こう。'],[g+'÷2','対角線は、内がわの角を半分に分けるとはかぎらない。'],['180−（180−'+g+'）÷2','180°ではなく、内がわの角'+g+'°から引こう。'],[''+g,'それは内がわの角ぜんぶ。角BCAの分を引こう。']]},
+  steps:function(q){var g=180-360/q.n;return [eq('内がわの角','180−360÷'+q.n),eq('角BCA','（180−'+g+'）÷2'),eq('角ACD',g+'−'+(180-g)/2)]}});
+
+ /* 6 時計の針の角。長い針を、ちょうどの時刻まで戻す。st.v：進んだ分の割合 */
+ function ckA(d){return (90-d)*RAD}
+ add('clock',{name:'時計の針の角',best:'slide',unit:'°',nofl:true,at:function(q,v){var m=q.m*v,a=ckA(6*m),b=ckA(30*q.h+m/2);return {L:[.66*Math.cos(a),.66*Math.sin(a)],S:[.44*Math.cos(b),.44*Math.sin(b)]}},
+  gen:function(r){var p=pick([[5,20],[4,10],[3,10],[6,20],[7,20],[8,20],[5,12],[7,30],[8,30],[6,10],[9,30],[5,10],[4,16],[6,24],[8,24]],r);return {h:p[0],m:p[1]}},
+  text:function(q){return '時計が'+q.h+'時'+q.m+'分をさしている。長い針と短い針の間の、色のついた角は何度？'},
+  area:function(q){return 30*q.h-5.5*q.m},
+  bb:function(){return [-1,-1,1,1]},
+  shade:function(q){return [[[0,0]].concat(arc(0,0,.3,90-(30*q.h+q.m/2),90-6*q.m))]},
+  dots:function(q){var p=this.at(q,1);return [[0,0],p.L,p.S]},dims:function(){return []},
+  hand:function(q,st){var p=this.at(q,st.v).L;return [{i:0,x:p[0],y:p[1]}]},handTo:function(){return [0,.66]},
+  onSlide:function(q,st,x,y,end){var m=((90-Math.atan2(y,x)/RAD)%360+360)%360/6;if(m>q.m)m=m>(q.m+60)/2?0:q.m;st.v=m/q.m;if(st.v<.05||(end&&st.v<.16)){st.v=0;return true}},
+  doSlide:function(q){return '長い針の先を指で回して、'+q.h+'時ちょうどまで戻そう。'},no:{cut:'線を引いても、角の大きさは見えてこない。針を動かしてみよう。'},
+  hints:['ちょうどの時刻なら、針の間の角がすぐ分かる。そこから何分進んだ？','「すべらせる」をえらんで、長い針を12の所まで戻そう。'],
+  weak:function(q){return q.h+'時ちょうどは'+30*q.h+'°。長い針は1分に6°、短い針は0.5°進む。'},
+  look:function(q){return q.h+'時は30×'+q.h+'。1分に6−0.5で5.5°ずつ近づく。'},
+  form:function(q){return '30×'+q.h+'−5.5×'+q.m},
+  bad:function(q){var h=q.h,m=q.m;return [['30×'+h+'−6×'+m,'短い針も、1分に0.5°ずつ進んでいる。'],['30×'+h,'それは'+h+'時ちょうどの角。'+m+'分で針が動いた。'],['30×'+h+'−0.5×'+m,'それは短い針の分だけ。長い針は1分に6°進む。'],['30×'+h+'−5×'+m,'長い針が1分に近づくのは、6−0.5で5.5°。']]},
+  steps:function(q){return [eq(q.h+'時の角','30×'+q.h),eq(q.m+'分で近づく角','5.5×'+q.m),eq('',30*q.h+'−'+num(5.5*q.m))]}});
+
+ /* 7 まっすぐな図形のまわりの長さ。k=0：階だん k=1：へこみ。v：辺をよせる前1、よせた後0 */
+ function srL(q,v){var w=q.w,h=q.h,x=function(a){return w+(a-w)*v},y=function(a){return h+(a-h)*v};return q.k?[[0,0],[w,0],[w,h],[w*.68,h],[w*.68,h-q.j*v],[w*.3,h-q.j*v],[w*.3,h],[0,h]]:[[0,0],[w,0],[w,h*.3],[w*.72,h*.3],[w*.72,h*.62],[w*.4,h*.62],[w*.4,h],[0,h]]}
+ add('stair',{name:'でこぼこの形のまわり',best:'slide',unit:'cm',line:srL,
+  gen:function(r){var p=pick([[12,8,3],[10,7,2],[15,9,4],[9,8,3],[14,10,5],[20,12,4],[16,11,6],[11,9,2]],r);return {w:p[0],h:p[1],j:p[2],k:pick([0,0,1],r)}},
+  text:function(q){return '角がどれも直角の図形。まわりの長さは何cm？'},
+  area:function(q){return (q.w+q.h)*2+(q.k?q.j*2:0)},
+  bb:function(q){return [0,0,q.w,q.h]},shade:function(q){return [srL(q,1)]},
+  dots:function(q){return srL(q,1)},
+  tags:function(q){return q.k?[[q.w*.3,q.h-q.j/2,1,0,q.j+'cm']]:[]},
+  dims:function(q){return [[0,0,q.w,0,0,-1,q.w+'cm'],[0,0,0,q.h,-1,0,q.h+'cm']]},
+  hand:function(q,st){return q.k?[{i:0,x:q.w*.49,y:q.h-q.j*st.v}]:[{i:0,x:q.w*(1-.28*st.v),y:q.h*(1-.38*st.v)}]},handTo:function(q){return q.k?[q.w*.49,q.h]:[q.w,q.h]},
+  onSlide:function(q,st,x,y,end){st.v=Math.max(0,Math.min(1,q.k?(q.h-y)/q.j:((q.w-x)/(q.w*.28)+(q.h-y)/(q.h*.38))/2));if(st.v<.08||(end&&st.v<.25)){st.v=0;return true}},
+  doSlide:function(){return '光っている所を、外がわへすべらせよう。'},
+  hints:['短い辺の長さは分からない。でも、外がわへ平行に動かすと？','「すべらせる」をえらんで、へこんだ所の辺を、外がわまで動かそう。'],
+  weak:function(q){return q.k?'長方形のまわりと、へこみのたての辺が2本。':'辺を外へ動かすと、長方形のまわりと同じ長さ。'},
+  look:function(q){return q.k?'長方形のまわりに、へこみのたての辺が2本ふえる。':'辺を動かすと長方形になった。まわりの長さは同じだ。'},
+  form:function(q){return '（'+q.w+'＋'+q.h+'）×2'+(q.k?'＋'+q.j+'×2':'')},
+  bad:function(q){var s='（'+q.w+'＋'+q.h+'）×2';return q.k?[[s,'へこみのたての辺、2本分をたし忘れている。'],[s+'＋'+q.j,'へこみのたての辺は2本ある。'],[s+'−'+q.j+'×2','へこむと、まわりは短くならずに長くなる。'],[q.w+'×'+q.h,'それは長方形の面積。まわりの長さを考えよう。']]:[[q.w+'×'+q.h,'それは長方形の面積。まわりの長さを考えよう。'],[q.w+'＋'+q.h,'まわりは1周分。たてと横が2本ずつある。'],[q.w+'×2＋'+q.h,'たての長さも2本分ある。'],[s+'−'+q.j,'へこんでいても、まわりの長さは長方形と同じ。']]},
+  steps:function(q){var s=(q.w+q.h)*2;return q.k?[eq('長方形のまわり','（'+q.w+'＋'+q.h+'）×2'),eq('へこみのたての辺',q.j+'×2'),eq('',s+'＋'+q.j*2)]:['辺を外へ動かすと長方形',eq('','（'+q.w+'＋'+q.h+'）×2')]}});
+
+ /* 組み合わせ1 円が長方形の内がわを転がる。すみ4つを、まん中に集める */
+ function irC(r){return [[0,0],[r,0]].concat(arc(r,r,r,270,180).slice(1))}
+ function irT(p,a){var c=Math.round(Math.cos(a*RAD)),s=Math.round(Math.sin(a*RAD));return [p[0]*c-p[1]*s,p[0]*s+p[1]*c]}
+ chain('inroll',{name:'内がわを転がる円',best:'move',pi:true,circ:true,mix:['動いた所の広さ','円の足し引き'],sz:function(q){return q.r*5},
+  gen:function(r){var p=pick([[1,8,6],[1,10,7],[2,16,12],[2,14,12],[1,12,8],[3,20,18],[5,32,30],[4,26,24]],r);return {r:p[0],w:p[1],h:p[2]}},
+  text:function(q){return 'たて'+q.h+'cm、横'+q.w+'cmの長方形の内がわを、半径'+q.r+'cmの円が、辺にそって1周する。順に答えよう。'},
+  bb:function(q){return [0,0,q.w,q.h]},shade:function(){return []},
+  pieces:function(q){var r=q.r,g=r*.28,C=[[0,0,0],[q.w,0,90],[q.w,q.h,180],[0,q.h,270]];return {poly:irC(r).map(function(p){return [p[0]-g,p[1]-g]}),
+   home:C.map(function(c){var o=irT([g,g],c[2]);return [c[0]+o[0],c[1]+o[1],c[2]]}),goal:C.map(function(c){var o=irT([g-r,g-r],c[2]);return [q.w/2+o[0],q.h/2+o[1],c[2]]})}},
+  dots:function(q){return [[0,0],[q.w,0],[q.w,q.h],[0,q.h]]},
+  dims:function(q){return [[0,0,q.w,0,0,-1,q.w+'cm'],[0,0,0,q.h,-1,0,q.h+'cm']]},more:'同じ所に集めよう。',
+  hints:['円がとどかないのは、4つのすみ。集めると、どんな形になる？','「移す」をえらんで、すみの小さいかけらを、まん中に集めよう。'],
+  weak:function(q){return 'すみ4つを集めると、1辺'+q.r*2+'cmの正方形から円を取った形。'},
+  qs:function(q){var r=q.r,w=q.w,h=q.h,d=2*r,c=d*d-r*r*3.14,m=(w-2*d)*(h-2*d);return [
+   {ask:'円の中心が動いた長さは何cm？',u:'cm',f:'（'+w+'−'+d+'＋'+h+'−'+d+'）×2',steps:[eq('中心の道','（'+(w-d)+'＋'+(h-d)+'）×2')],hint:'中心は、どの辺からも'+r+'cmはなれて動く。小さい長方形になる。',
+    bad:[['（'+w+'＋'+h+'）×2','それは長方形のまわり。中心は、辺から'+r+'cm内がわを通る。'],['（'+(w-r)+'＋'+(h-r)+'）×2','両がわから'+r+'cmずつ、合わせて'+d+'cm短くなる。'],[(w-d)+'＋'+(h-d),'1周だから、たてと横が2本ずつ。'],['（'+(w-2*d)+'＋'+(h-2*d)+'）×2','それは、円の内がわのふちが通る道。'],[(w-d)+'×'+(h-d),'それは面積。長さを求めよう。']]},
+   {ask:'すみの、円が通らない所4つで何cm²？',u:'cm²',f:d+'×'+d+'−'+r+'×'+r+'×3.14',steps:[eq('すみ4つ',d+'×'+d+'−'+r+'×'+r+'×3.14')],hint:'4つ集めると、1辺'+d+'cmの正方形から、半径'+r+'cmの円を取った形。',
+    bad:[[r+'×'+r+'×3.14','それは円の面積。正方形から引こう。'],['（'+d+'×'+d+'−'+r+'×'+r+'×3.14）÷4','それは1つ分。4つ分を答えよう。'],[r+'×'+r+'×4','円の分を引き忘れている。'],[d+'×'+d+'−'+d+'×3.14÷4','円周ではなく、円の面積を引こう。'],[d+'×'+d+'÷2','半分ではない。円の面積を引こう。']]},
+   {ask:'円が通った部分は何cm²？',u:'cm²',f:w+'×'+h+'−'+m+'−'+num(c),steps:[eq('まん中の長方形',(w-2*d)+'×'+(h-2*d)),eq('通った部分',w+'×'+h+'−'+m+'−'+num(c))],hint:'長方形ぜんぶから、まん中の通らない長方形と、②を引こう。',
+    bad:[[w+'×'+h+'−'+num(c),'まん中にも、円が通らない長方形がある。'],[w+'×'+h+'−'+m,'すみの4つも、円は通らない。'],[w+'×'+h+'−'+(w-d)*(h-d),'まん中の長方形は、直径2つ分ずつ短い。'],[''+m,'それは、円が通らないまん中の長方形。'],[w+'×'+h,'円が通らない所を引こう。']]}]},
+  marks:function(q){return [[q.w/2,q.r,0,0],[q.w/2,q.h/2,0,0],[q.w/2,q.h-q.r,0,0]]}});
+
+ /* 組み合わせ2 2つの動く点。PはAからDへ、QはCからBへ。t秒後 */
+ function meT(q){return q.w/(q.a+q.b)}
+ chain('meet',{name:'2つの動く点',best:'slide',v0:.001,mix:['等積変形'],
+  at:function(q,t){return {P:[Math.min(q.w,q.a*t),q.h],Q:[Math.max(0,q.w-q.b*t),0]}},end:function(q){return q.w/Math.max(q.a,q.b)},
+  gen:function(r){var p=pick([[15,8,1,2,3],[20,10,2,3,2],[12,9,1,2,2],[24,10,1,3,4],[30,12,3,2,5],[18,8,1,2,4],[16,10,1,3,2],[14,6,3,4,1]],r);return {w:p[0],h:p[1],a:p[2],b:p[3],s:p[4]}},
+  text:function(q){return '点PはAからDへ毎秒'+q.a+'cm、点QはCからBへ毎秒'+q.b+'cmで、同時に進む。四角形ABQPについて、順に答えよう。'},
+  bb:function(q){return [0,0,q.w,q.h]},
+  shade:function(q){var p=this.at(q,meT(q));return [[[0,q.h],[0,0],p.Q,p.P]]},
+  dots:function(q){return [[0,q.h],[0,0],[q.w,0],[q.w,q.h]]},
+  names:function(q){return [[0,q.h,-.8,.6,'A'],[0,0,-.9,-.4,'B'],[q.w,0,.9,-.4,'C'],[q.w,q.h,.8,.6,'D']]},
+  dims:function(q){return [[0,0,q.w,0,0,-1,q.w+'cm'],[0,0,0,q.h,-1,0,q.h+'cm']]},
+  hand:function(q,st){return [{i:0,x:this.at(q,st.v*this.end(q)).P[0],y:q.h}]},handTo:function(q){return [q.a*meT(q),q.h]},
+  onSlide:function(q,st,x,y,end){var E=this.end(q),t=meT(q)/E;st.v=Math.max(.001,Math.min(1,x/q.a/E));if(Math.abs(st.v-t)<.015||(end&&Math.abs(st.v-t)<.07)){st.v=t;return true}},
+  doSlide:function(){return '点Pを進めると、Qも動く。PQがABと平行になる所で止めよう。'},
+  hints:['PとQが、ちょうど上下にならぶ時を考えよう。','「すべらせる」をえらんで、点Pを進めよう。PQがABと平行になる所は？'],
+  weak:function(q){return 'APとCQを合わせると、横の長さ'+q.w+'cmになる時だ。'},
+  qs:function(q){var w=q.w,h=q.h,a=q.a,b=q.b,s=q.s,t=meT(q),x=a*t,p=a*s,y=w-b*s;return [
+   {ask:'PQがABと平行になるのは何秒後？',u:'秒',f:w+'÷（'+a+'＋'+b+'）',steps:[eq('時間',w+'÷（'+a+'＋'+b+'）')],hint:'APとCQの長さを合わせて、'+w+'cmになる時。1秒に'+a+'＋'+b+'cmずつ進む。',
+    bad:[[w+'÷'+b,'それは、QがBに着くまでの時間。'],[w+'÷'+a,'それは、PがDに着くまでの時間。'],[w+'÷2÷'+b,'QがBCのまん中に来る時とはかぎらない。'],[w+'÷2÷'+a,'PがADのまん中に来る時とはかぎらない。'],[w+'÷（'+Math.max(a,b)+'−'+Math.min(a,b)+'）','向かい合って進むから、速さはたし算。'],[w+'×（'+a+'＋'+b+'）','時間は、長さ÷速さ。']]},
+   {ask:'その時の四角形ABQPは何cm²？',u:'cm²',f:x+'×'+h,steps:[eq('AP',a+'×'+t),eq('長方形ABQP',x+'×'+h)],hint:'①の時、四角形ABQPは長方形。APは'+a+'×（①の秒数）。',
+    bad:[[x+'×'+h+'÷2','長方形だから、÷2はいらない。'],[(w-x)+'×'+h,'それは右がわの長方形。'],[w+'×'+h+'÷2','長方形ABCDの半分とはかぎらない。'],[t+'×'+h,'秒数ではなく、APの長さをかけよう。'],['（'+x+'＋'+h+'）×2','それはまわりの長さ。']]},
+   {ask:s+'秒後の四角形ABQPは何cm²？',u:'cm²',f:'（'+p+'＋'+y+'）×'+h+'÷2',steps:[eq('BQ',w+'−'+b+'×'+s),eq('台形','（'+p+'＋'+y+'）×'+h+'÷2')],hint:'APは'+a+'×'+s+'、BQは'+w+'−'+b+'×'+s+'。台形の面積だ。',
+    bad:[['（'+p+'＋'+y+'）×'+h,'台形なのに、÷2を忘れている。'],['（'+p+'＋'+b*s+'）×'+h+'÷2',b*s+'cmはCQの長さ。BQは'+w+'から引こう。'],[p+'×'+h,'APとBQの長さはちがう。台形で考えよう。'],[y+'×'+h,'APとBQの長さはちがう。台形で考えよう。'],[w+'×'+h+'÷2','長方形ABCDの半分とはかぎらない。']]}]},
+  marks:function(q){var x=q.a*meT(q);return [[x,q.h/2,1.1,0],[x*.5,q.h*.32,0,0],[x*.5,q.h*.74,0,0,q.s+'秒後']]}});
+
+ /* 組み合わせ3 三角形の中で交わる2本の線。BD：DC＝m：n AE：EC＝p：q */
+ function csP(q){var w=q.m+q.n,A=[w*q.z,w*.78],B=[0,0],C=[w,0],K=q.m*q.p+q.n*q.p+q.m*q.q,a=q.m*q.q/K,b=q.n*q.p/K,c=q.m*q.p/K;return {A:A,B:B,C:C,D:[q.m,0],E:mid(A,C,q.p/(q.p+q.q)),P:[a*A[0]+b*B[0]+c*C[0],a*A[1]]}}
+ chain('cross',{name:'三角形の中で交わる線',best:'cut',pts:csP,mix:['辺の比と面積比'],
+  gen:function(r){var p=pick([[2,3,2,1,12],[3,2,3,4,18],[4,3,2,3,24],[2,1,4,3,16],[3,4,3,2,21],[5,3,5,2,20],[2,5,1,2,8],[3,5,3,4,24],[4,6,4,3,20]],r);return {m:p[0],n:p[1],p:p[2],q:p[3],X:p[4],z:pick([.42,.5],r)}},
+  text:function(q){return '三角形ABCで、AE：EC＝'+q.p+'：'+q.q+'。ADとBEが点Pで交わり、三角形ABPは'+q.X+'cm²。順に答えよう。'},
+  bb:function(q){var p=csP(q);return [0,0,p.C[0],p.A[1]]},
+  shade:function(q){var p=csP(q);return [[p.A,p.B,p.P]]},
+  dots:function(q){var p=csP(q);return [p.A,p.B,p.C,p.D,p.E,p.P]},cuts:[[2,5]],
+  names:function(q){var p=csP(q);return [[p.A[0],p.A[1],0,.95,'A'],[0,0,-.9,-.4,'B'],[p.C[0],0,.9,-.4,'C'],[q.m,0,0,-1,'D'],[p.E[0],p.E[1],.95,.75,'E']]},
+  dims:function(q){return [[0,0,q.m,0,0,-1,q.m+'cm'],[q.m,0,q.m+q.n,0,0,-1,q.n+'cm']]},
+  hints:['PとCを結ぶと、三角形ABCはPのまわりで3つに分かれる。','「切る」をえらんで、CからPまで線を引こう。'],
+  weak:function(){return 'APが同じ底辺、BPが同じ底辺。面積の比は、BD：DCとAE：EC。'},
+  qs:function(q){var X=q.X,m=q.m,n=q.n,p=q.p,e=q.q,Y=X*n/m,V=X*e/p;return [
+   {ask:'三角形ACPは何cm²？',u:'cm²',f:X+'×'+n+'÷'+m,steps:[eq('ACP',X+'×'+n+'÷'+m)],hint:'APを底辺と見る。三角形ABP：ACP＝BD：DC。',
+    bad:[[X+'×'+m+'÷'+n,'比が逆。'+X+'cm²は、BDのほうの面積。'],[X+'×'+n+'÷（'+m+'＋'+n+'）','BC全体ではなく、BDとくらべよう。'],[X+'×'+e+'÷'+p,'AE：ECは、三角形BCPの時に使う。'],[X+'÷2','半分とはかぎらない。BD：DCを使おう。'],[X+'＋'+n,'面積と長さは、たせない。'],[''+X,'BDとDCは同じ長さではない。']]},
+   {ask:'三角形BCPは何cm²？',u:'cm²',f:X+'×'+e+'÷'+p,steps:[eq('BCP',X+'×'+e+'÷'+p)],hint:'BPを底辺と見る。三角形ABP：BCP＝AE：EC。',
+    bad:[[X+'×'+p+'÷'+e,'比が逆。'+X+'cm²は、AEのほうの面積。'],[X+'×'+e+'÷（'+p+'＋'+e+'）','AC全体ではなく、AEとくらべよう。'],[X+'×'+n+'÷'+m,'それは三角形ACPの面積。'],[X+'÷2','半分とはかぎらない。AE：ECを使おう。'],[''+X,'AEとECは同じ長さではない。'],[X+'−'+e,'面積から長さは引けない。']]},
+   {ask:'三角形ABCは何cm²？',u:'cm²',f:X+'＋'+Y+'＋'+V,steps:[eq('ABC',X+'＋'+Y+'＋'+V)],hint:'Pのまわりの、3つの三角形をたそう。',
+    bad:[[X+'＋'+Y,'三角形BCPをたし忘れている。'],[X+'＋'+V,'三角形ACPをたし忘れている。'],[Y+'＋'+V,'三角形ABPをたし忘れている。'],[X+'×3','3つの三角形は、同じ面積ではない。']]}]},
+  marks:function(q){var p=csP(q),a=cen([p.A,p.C,p.P]),b=cen([p.B,p.C,p.P]);return [[a[0],a[1],0,-.05],[b[0],b[1],0,-.1],[p.C[0]*.93,p.A[1]*.93,0,0,'全体']]}});
+
+ var CL={star:'角度',ruler:'角度',halve:'面積を等しく分ける',band:'相似',diag:'二等辺三角形の角',clock:'針の角',stair:'まわりの長さ',inroll:'内がわを転がる円',meet:'2つの動く点＋面積',cross:'交わる線＋面積比'};
+ Object.keys(CL).forEach(function(k){T[k].cls=CL[k];Z.CLS[CL[k]]=(Z.CLS[CL[k]]?Z.CLS[CL[k]]+' ':'')+k;if(T[k].chain)Z.CHAIN.push(k)});
+ Z.CIRC=Object.keys(T).filter(function(k){return T[k].circ&&!T[k].chain});Z.PLAIN=Object.keys(T).filter(function(k){return !T[k].circ&&!T[k].chain});
+})(Zukei);
+
 </script>
 <script>
 (function(){
@@ -1491,13 +1715,14 @@ function pieceTo(i,x,y,end){var d=def(),q=cur(),st=S.st,c=st.pc[i],G=d.pieces(q)
  c.x=x;c.y=y;if(b<0)return;var g=G[b],D=dist(c.h,g),dr=((g[2]-c.h[2])%360+540)%360-180,u=io(1-clamp(bd/D,0,1));c.r=c.h[2]+dr*u;
  var sz=d.sz?d.sz(q):q.a;if(bd<sz*.09||(end&&bd<sz*.24)){c.x=g[0];c.y=g[1];c.r=g[2];c.goal=b;drag=null;SE.snap();var p=P(g[0],g[1]),lf=st.pc.filter(function(o){return o.goal<0}).length;smoke(p[0],p[1],6,16,YE);if(!lf)solved('move');else bubble=lf===1?'ぴったり！ もう1つのかけらも移そう。':'ぴったり！ あと'+lf+'つ。'+(d.more||'同じ所に集めよう。')}
  else if(end){c.back=1}}
+function cutsOf(d,q){return d.cutsOf?d.cutsOf(q):d.cuts}
 function tryCut(i,j){var d=def(),st=S.st,q=cur();function has(l){return (l||[]).some(function(c){return (c[0]===i&&c[1]===j)||(c[0]===j&&c[1]===i)})}
  st.from=null;st.cut=[i,j];drag=null;var D=d.dots(q),a=P.apply(0,D[i]),b=P.apply(0,D[j]);SE.slash(1);line((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[1]-a[1],b[0]-a[0]),dist(a,b)*.75,14,.3);
  var ry=d.ray&&d.ray(st.cuts,i,j);if(ry){st.cut=null;if(ry.pair){st.cuts=ry.pair;solved('cut');return}
   if(!st.cuts.some(function(c){return (c[0]===i&&c[1]===j)||(c[0]===j&&c[1]===i)}))st.cuts.push([i,j]);S.boss.hit=.6;SE.pop(1);shake=calm?0:6;smoke((a[0]+b[0])/2,(a[1]+b[1])/2,6,16,YE);bubble=ry.say;return}
  var sq=d.seq||[];if(has(sq)){if(!st.cuts.some(function(c){return has([c])}))st.cuts.push([i,j]);var left=sq.length-st.cuts.length;st.cut=null;if(!left){solved('cut');return}
   S.boss.hit=.6;SE.pop(1);shake=calm?0:6;smoke((a[0]+b[0])/2,(a[1]+b[1])/2,6,16,YE);say(st.cuts.length+'本目！',L.bd.x+L.bd.w/2,L.bd.y+L.bd.h*.16,Math.min(L.bd.w*.12,40),YE,.9);bubble='効いている。補助線は、あと'+left+'本。';return}
- if(has(d.cuts))solved('cut');
+ if(has(cutsOf(d,q)))solved('cut');
  else if(has(d.cutsOK)){st.keep=true;st.tech='move';SE.snap();bubble='いい線だ！ 切れたかけらを、移してみよう。'}
  else{var m=d.badCut&&d.badCut(i,j);if(!m)m=d.badCut&&d.badCut(j,i);nope(m||NO.cut)}}
 function solved(how){var st=S.st,B=L.bd,x=B.x+B.w/2,y=B.y+B.h/2;st.how=how;st.tech=null;st.from=null;drag=null;S.boss.hit=.7;S.boss.laugh=0;SE.charge();flash=calm?0:.25;shake=calm?0:8;
@@ -1759,6 +1984,36 @@ DR.lapmv=function(q,d,st,k,w,sl){var c=q.c,s=q.s,g=phase==='solved'?3:st.how?st.
  for(var i=1;i<=s;i++){var a=P(i,0),b=L.fz*(i%5?.22:.38);cx.strokeStyle='#8a7f9a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(a[0],a[1]+b);cx.stroke()}
  if(sl&&X>.2)txt('進んだ長さ '+(Math.round(X*2)/2)+'cm',P(s/2,0)[0],P(0,s*.9)[1],L.fz*.9,RED,'center','#fff');if(g>=2){str([[s,0],[s,s]],RED,w*1.7,false);str([[s,0],[X,0],[s,X-s]],RED,w*1.5)}else if(g===0)str([[0,0],[X,0]],RED,w*2,false)};
 DR.perp=function(q,d,st,k,w){var p=d.pts(q),t=[p.A,p.B,p.C],h=st.how,g=st.got;fil(t,'#fff');if(h&&g===1&&phase!=='solved')fil([p.A,p.C,p.H],'#dcefe9');if(h)fil([p.A,p.B,p.H],OR,g>1?1:.45*k);str(t,INK,w);rtm(p.A,p.B,p.C,q.c*.035);if(h){str([p.A,p.H],RED,w*1.8*k,false);rtm(p.H,p.A,p.C,q.c*.035,RED)}else{str([p.A,p.H],'#8a7f9a',w*.7,false,[5,6]);rtm(p.H,p.A,p.C,q.c*.035,'#8a7f9a')}};
+/* 追加の型その6の図 */
+DR.star=function(q,d,st,k,w){var p=d.pts(q),h=st.how,l=[p.A,p.C,p.E,p.B,p.D],r=.1,c=st.cut&&h?st.cut:null,D=d.dots(q);fil(l,'#fff');
+ if(c){var i=c[0],j=c[1],o=[0,1,2,3,4].filter(function(n){return n!==i&&n!==j}),far=o.filter(function(n){return !(Math.abs(n-i)%5===1||Math.abs(n-i)===4)&&!(Math.abs(n-j)%5===1||Math.abs(n-j)===4)})[0];fil([D[far],D[i],D[j]],'#ffe9a8',k)}
+ fil(d.shade(q)[0],OR);str(l,INK,w);[['A',p.C,p.D,q.a],['B',p.D,p.E,q.b],['C',p.A,p.E,q.c],['D',p.A,p.B,q.d]].forEach(function(e){angb(p[e[0]],e[1],e[2],r);angt(p[e[0]],e[1],e[2],.235,e[3]+'°')})};
+DR.ruler=function(q,d,st,k,w){var p=d.pts(q),h=st.how;str([[-.05,0],[1.05,0]],INK,w*1.2,false);fil([p.L,p.F,p.G],'#bfe3f2',.75);fil([p.R,p.H,p.K],'#d9efc4',.75);if(h)fil([p.L,p.R,p.X],'#ffe9a8',.9*k);fil(d.shade(q)[0],OR);str([p.L,p.F,p.G],INK,w);str([p.R,p.H,p.K],INK,w);rtm(p.F,p.L,p.G,.045);rtm(p.H,p.R,p.K,.045);
+ if(h){str([p.L,p.R,p.X],RED,w*1.7*k);angb(p.L,p.R,p.X,.1);angb(p.R,p.L,p.X,.1);angt(p.L,p.R,p.X,.21,q.a+'°',RED);angt(p.R,p.L,p.X,q.b===30?.25:.21,q.b+'°',RED)}};
+DR.halve=function(q,d,st,k,w,sl){var p=d.pts(q),x=q.b*st.v,X=[x,0],t=(q.a+q.b)/2;fil([p.A,X,p.C,p.D],'#dcefe9');fil([p.A,p.B,X],OR,.9);str([p.A,p.B,p.C,p.D],INK,w);str([p.A,X],st.how?RED:INK,w*(st.how?1.8:1),false);
+ if(sl&&!st.how){var g=Math.abs(x-t)<q.b*.05;lab(g?'ほぼ同じ':x<t?'せまい':'広い',(q.k+x)*.36,q.h*.3)}if(st.how){lab('半分',(q.k+x)/3,q.h*.32,RED);lab('半分',(q.k+x+q.b+q.k+q.a)/4,q.h*.5,RED)}var o=P(x,0);dotp(X,RED,L.fz*.24);txt('P',o[0],o[1]-L.fz*.85*(st.how||x>q.k?1:1),L.fz*.95,RED,'center','#fff')};
+DR.band=function(q,d,st,k,w){var p=d.pts(q),n=q.n,j;fil([p.A,p.B,p.C],'#fff');fil(d.shade(q)[0],OR);if(st.how)for(j=0;j<n-1;j++){str([p.l[j],p.o[n-2-j]],RED,w*1.1*k,false);str([p.m[j],p.o[j]],RED,w*1.1*k,false)}str([p.A,p.B,p.C],INK,w);for(j=0;j<n-1;j++)str([p.l[j],p.m[j]],INK,w,false);
+ if(st.how){var L0=[p.A].concat(p.l,[p.B]),M0=[p.A].concat(p.m,[p.C]),i=q.i,c=2*i-1,A0=L0[i-1],A1=M0[i-1],B0=L0[i],B1=M0[i];for(j=0;j<c;j++){var u=(j+1)/(c+1),up=j%2;lab(String(j+1),B0[0]+(B1[0]-B0[0])*u+(up?(A0[0]+A1[0]-B0[0]-B1[0])/2*.0:0),B0[1]+(A0[1]-B0[1])*(up?.62:.36),RED)}}
+ else [[p.A,p.B],[p.A,p.C]].forEach(function(s){for(j=0;j<n;j++)eqm([s[0][0]+(s[1][0]-s[0][0])*j/n,s[0][1]+(s[1][1]-s[0][1])*j/n],[s[0][0]+(s[1][0]-s[0][0])*(j+1)/n,s[0][1]+(s[1][1]-s[0][1])*(j+1)/n],1)})};
+DR.diag=function(q,d,st,k,w){var p=d.pts(q),h=st.how;fil(p,'#fff');if(h)fil([p[0],p[1],p[2]],'#ffe9a8',k);fil(d.shade(q)[0],OR);if(!h)str([p[0],p[2]],'#8a7f9a',w*.8,false,[5,5]);str(p,INK,w);if(h){str([p[0],p[2]],RED,w*1.7*k,false);eqm(p[0],p[1],1);eqm(p[1],p[2],1)}};
+DR.clock=function(q,d,st,k,w){var h=st.how,v=h?io(k):st.v,A=Zukei.arc,p=d.at(q,v),i;fil(A(0,0,1,0,360),'#fff');str(A(0,0,1,0,360),INK,w*1.3);
+ if(h){fil([[0,0]].concat(A(0,0,.42,90-30*q.h,90)),'#ffe9a8',.9);str([[0,0],[0,.66]],'#1f6fa0',w*1.1,false,[6,5]);var s0=d.at({h:q.h,m:0},0).S;str([[0,0],s0],'#1f6fa0',w*1.1,false,[6,5])}
+ var a=90-(30*q.h+q.m*v/2),b=90-6*q.m*v;fil([[0,0]].concat(A(0,0,.3,a,b)),OR);
+ for(i=0;i<60;i++){var g=i*6*Math.PI/180,z=i%5?.95:.9;str([[Math.cos(g),Math.sin(g)],[z*Math.cos(g),z*Math.sin(g)]],INK,i%5?1:w*.8,false)}
+ for(i=1;i<13;i++){g=(90-30*i)*Math.PI/180;var o=P(.79*Math.cos(g),.79*Math.sin(g));txt(String(i),o[0],o[1],L.fz*.82,'#6d6380')}
+ str([[0,0],p.S],INK,w*2.6,false);str([[0,0],p.L],INK,w*1.7,false);dotp([0,0],INK,L.fz*.26)};
+DR.stair=function(q,d,st,k,w,sl){var o=d.line(q,1),v=st.how?0:st.v,n=d.line(q,v);fil([[0,0],[q.w,0],[q.w,q.h],[0,q.h]],'#dcefe9',st.how||sl?.8:0);fil(o,OR,.85);str(o,INK,w);if(sl||st.how)str(n,RED,w*1.9);
+ if(st.how&&q.k)[.3,.68].forEach(function(x){str([[q.w*x,q.h],[q.w*x,q.h-q.j]],'#1f6fa0',w*2.4,false)})};
+DR.inroll=function(q,d,st,k,w){var r=q.r,W1=q.w,h=q.h,A=Zukei.arc,pc=d.pieces(q),R=function(a,b,c,e){return [[a,b],[c,b],[c,e],[a,e]]},H=R(2*r,2*r,W1-2*r,h-2*r),mv=st.tech==='move'||st.how||st.pc.some(function(c){return c.goal>=0||c.x!==c.h[0]}),g=st.how?(phase==='solved'?3:st.got):-1,C=R(r,r,W1-r,h-r);
+ fil(R(0,0,W1,h),'#fff');fil(H.length?R(0,0,W1,h):[],OR,g===2||g===3?.95:.45);fil(H,PAPER);[[0,0,0],[W1,0,90],[W1,h,180],[0,h,270]].forEach(function(c){var a=c[2]*Math.PI/180,co=Math.cos(a),si=Math.sin(a);fil([[0,0],[r,0]].concat(A(r,r,r,270,180)).map(function(p){return [c[0]+p[0]*co-p[1]*si,c[1]+p[0]*si+p[1]*co]}),PAPER)});str(R(0,0,W1,h),INK,w);str(H,'#8a7f9a',w*.7,true,[5,5]);
+ str(C,'#1f6fa0',w*(g===0?1.9:.9),true,g===0?null:[7,6]);if(mv){if(st.how)str(R(W1/2-r,h/2-r,W1/2+r,h/2+r),RED,w*1.6*k);st.pc.forEach(function(c){piece(c,pc.poly,c.goal<0&&st.tech==='move',YE)})}
+ // 転がる円
+ var a=W1-2*r,b=h-2*r,t=(T*.11%1)*2*(a+b),c=t<a?[r+t,r]:t<a+b?[W1-r,r+t-a]:t<2*a+b?[W1-r-(t-a-b),h-r]:[r,h-r-(t-2*a-b)];if(phase!=='solved'){fil(A(c[0],c[1],r,0,360),'#bfe3f2',.8);str(A(c[0],c[1],r,0,360),'#1f6fa0',w);dotp(c,'#1f6fa0',L.fz*.16)}
+ if(st.how&&g<1){}};
+DR.meet=function(q,d,st,k,w,sl){var T1=q.w/(q.a+q.b),g=phase==='solved'?3:st.how?st.got:-1,t=g<0?st.v*d.end(q):g<2?T1:q.s,p=d.at(q,t),A=[0,q.h],B=[0,0],C=[q.w,0],D=[q.w,q.h];fil([A,B,C,D],'#fff');fil([A,B,p.Q,p.P],OR,.85);str([A,B,C,D],INK,w);str([p.P,p.Q],st.how?RED:INK,w*(st.how?1.8:1),false);
+ if(g===0||g===1){str([A,p.P],RED,w*2,false);str([C,p.Q],'#1f6fa0',w*2,false)}var z=L.fz;[['P',p.P,-1],['Q',p.Q,1]].forEach(function(e){var o=P(e[1][0],e[1][1]);dotp(e[1],RED,z*.26);txt(e[0],o[0],o[1]+e[2]*z*(e[0]==='P'?.85:.8),z*.95,RED,'center',PAPER)})};
+DR.cross=function(q,d,st,k,w){var p=d.pts(q),h=st.how,g=phase==='solved'?3:st.got;fil([p.A,p.B,p.C],'#fff');if(h){fil([p.A,p.C,p.P],'#ffe9a8',k);fil([p.B,p.C,p.P],'#dcefe9',k)}fil([p.A,p.B,p.P],OR,.9);str([p.A,p.B,p.C],INK,w);str([p.A,p.D],INK,w,false);str([p.B,p.E],INK,w,false);if(h){str([p.C,p.P],RED,w*1.8*k,false);if(g===0)str([p.A,p.P],RED,w*1.8,false);if(g===1)str([p.B,p.P],RED,w*1.8,false)}
+ var c=[p.A[0]*.4+p.B[0]*.4+p.P[0]*.2,(p.A[1]+p.B[1])*.4+p.P[1]*.2];lab(q.X+'cm²',c[0],c[1]);dotp(p.P);var o=P(p.P[0],p.P[1]);txt('P',o[0]-(V.fl?-1:1)*L.fz*.85,o[1]-L.fz*.3,L.fz*.95,'#1f6fa0','center','#fff')};
 function has2(c,i){return !!c&&(c[0]===i||c[1]===i)}
 // 角のしるし。o: 頂点、a〜b: 向き（度）、r: 大きさ、c: ぬる色
 function ang(o,a,b,r,c,k){var l=Zukei.arc(o[0],o[1],r,a,b);if(c)fil([o].concat(l),c,k===undefined?1:k);str(l,INK,Math.max(1.5,L.fz*.1),false)}
@@ -1768,7 +2023,7 @@ function par(a,b){str([a,b],TEAL,Math.max(2,L.fz*.14),false,[9,6]);var p=P(a[0],
 function dim(m){var a=P(m[0],m[1]),b=P(m[2],m[3]),f=V.fl?-1:1,o=L.fz*(m[4]?1.55:1.15),nx=m[4]*f*o,ny=-m[5]*o;if(def().names&&!m[4])ny*=1.95;var x1=a[0]+nx,y1=a[1]+ny,x2=b[0]+nx,y2=b[1]+ny,t=L.fz*.3;
  cx.strokeStyle='#8a7f9a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);if(m[4]){cx.moveTo(x1-t,y1);cx.lineTo(x1+t,y1);cx.moveTo(x2-t,y2);cx.lineTo(x2+t,y2)}else{cx.moveTo(x1,y1-t);cx.lineTo(x1,y1+t);cx.moveTo(x2,y2-t);cx.lineTo(x2,y2+t)}cx.stroke();
  var z=L.fz*.95;cx.font='900 '+z+'px '+FONT;var w=cx.measureText(m[6]).width+6,X=(x1+x2)/2,Y=(y1+y2)/2;cx.fillStyle=PAPER;cx.fillRect(X-w/2,Y-z*.6,w,z*1.2);txt(m[6],X,Y,z,INK)}
-function ghost(D){var d=def(),q=cur(),u=(T*.55)%1,m=io(clamp(u*1.5-.1,0,1)),a,b,t=d.best;if(t==='cut'){var nc=(d.seq||d.cuts).filter(function(c){return !S.st.cuts.some(function(e){return e[0]===c[0]&&e[1]===c[1]||e[0]===c[1]&&e[1]===c[0]})})[0];a=D[nc[0]];b=D[nc[1]]}
+function ghost(D){var d=def(),q=cur(),u=(T*.55)%1,m=io(clamp(u*1.5-.1,0,1)),a,b,t=d.best;if(t==='cut'){var nc=(d.seq||cutsOf(d,q)).filter(function(c){return !S.st.cuts.some(function(e){return e[0]===c[0]&&e[1]===c[1]||e[0]===c[1]&&e[1]===c[0]})})[0];a=D[nc[0]];b=D[nc[1]]}
  else if(d.unfold){var fc=handles()[0];a=[fc.x,fc.y];b=d.pts(q).C}
  else if(t==='move'){var i=0;S.st.pc.forEach(function(c,j){if(c.goal<0)i=j});a=S.st.pc[i].h;b=d.pieces(q).goal.filter(function(g,j){return !S.st.pc.some(function(c){return c.goal===j})})[0]||a}
  else if(t==='add'){a=b=d.tapAt?d.tapAt(q):q.t==='moon'?[q.c/2,q.a*q.b/q.c*.4]:q.t==='diff4'?[q.a*.4,q.h*.3]:[q.a*.45,q.h*.35]}
