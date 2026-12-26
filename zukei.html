@@ -1755,7 +1755,7 @@ if(typeof module!=='undefined')module.exports=Zukei;
   hints:['円にぴったりつく直線は、中心から引いた半径と直角。AHとABの長さは？','「切る」をえらんで、OとHを線で結ぼう。'],
   weak:function(q){return '三角形OHCと三角形ABCは同じ形。HCは'+q.e+'−'+q.c+'cm。'},look:function(q){return '直角ができた。三角形ABCと同じ形だ。AHはABと同じ'+q.c+'cm。'},
   form:function(q){return '（'+q.e+'−'+q.c+'）×'+q.c+'÷'+q.w},
-  bad:function(q){var c=q.c,w=q.w,e=q.e,r=(e-c)*c/w;return [[c+'×'+w+'÷'+e,'それは、BからACまでの高さ。'],['（'+e+'−'+c+'）×'+w+'÷'+c,'比が逆。HC：BC＝OH：AB……ではなく、BC：AB＝HC：OH。'],[w+'÷2','半円は、BCのまん中が中心ではない。'],[e+'−'+c,'それはHCの長さ。'],['（'+e+'−'+c+'）÷2','半分とはかぎらない。同じ形の三角形の比を使おう。'],[w+'−'+c,'辺の差ではない。同じ形の三角形の比を使おう。'],[c+'×'+w+'÷2','それは三角形ABCの面積。']].filter(function(x){return Math.abs(Z.calc(x[0])-r)>.05})},
+  bad:function(q){var c=q.c,w=q.w,e=q.e,r=(e-c)*c/w;return [[c+'×'+w+'÷'+e,'それは、BからACまでの高さ。'],['（'+e+'−'+c+'）×'+w+'÷'+c,'比が逆。BC：AB＝HC：OH だよ。'],[w+'÷2','半円は、BCのまん中が中心ではない。'],[e+'−'+c,'それはHCの長さ。'],['（'+e+'−'+c+'）÷2','半分とはかぎらない。同じ形の三角形の比を使おう。'],[w+'−'+c,'辺の差ではない。同じ形の三角形の比を使おう。'],[c+'×'+w+'÷2','それは三角形ABCの面積。']].filter(function(x){return Math.abs(Z.calc(x[0])-r)>.05})},
   steps:function(q){return ['AH＝ABだから',eq('HC',q.e+'−'+q.c),eq('OH',q.e-q.c+'×'+q.c+'÷'+q.w)]}});
 
  /* 21 円を折る。中の正方形の辺で、弓形4つを内がわへ。v：1 折った所 0 開いた所 */
